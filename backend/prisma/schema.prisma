@@ -28,3 +28,5 @@ model Speciality {
   @@index([title], name: "idx_speciality_title")
   @@map("specialities")
 }
+
+
