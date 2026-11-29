@@ -1,4 +1,5 @@
 import express, { Application, Request, Response } from "express";
+import { indexRoutes } from "./routes";
 
 const app: Application = express();
 
@@ -12,6 +13,9 @@ app.use(express.json());
 app.get("/", (req: Request, res: Response) => {
   res.send("Hello, TypeScript + Express!");
 });
+
+
+app.use("/api", indexRoutes);
 
 
 export default app;
