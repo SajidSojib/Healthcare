@@ -25,17 +25,27 @@ const registerPatient = async (payload: IRegisterPatient) => {
       throw new Error("User registration failed");
     }
 
-    const patient = await prisma.$transaction(async (tx) => {
-      return tx.patient.create({
-        data: {
-          userId: response.user.id,
-          name,
-          email,
-        },
-      });
-    });
+    try {
+        const patient = await prisma.$transaction(async (tx) => {
+          return tx.patient.create({
+            data: {
+              userId: response.user.id,
+              name,
+              email,
+            },
+          });
+        });
 
-    return { headers, response, patient };
+        return { headers, response, patient };
+    } catch (error) {
+        console.log("Transaction error ", error)
+        await prisma.user.delete({
+            where: {
+                id: response.user.id
+            }
+        })
+        throw error;
+    }
 }
 
 

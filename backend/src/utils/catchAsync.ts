@@ -6,11 +6,7 @@ export const catchAsync = (fn: RequestHandler) => {
         await fn(req, res, next);
     } catch (error) {
       console.log(error);
-      return res.status(500).json({
-        success: false,
-        message: "Failed to delete Speciality",
-        error: error instanceof Error ? error.message : "unknown error",
-      });
+      next(error);
     }
   };
 };
