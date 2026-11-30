@@ -1,10 +1,11 @@
 import app from "./app";
+import { envConfig } from "./config";
 
 
 const main = () => {
     try {
-        app.listen(process.env.PORT || 8000, () => {
-          console.log(`Server is running on http://localhost:${process.env.PORT || 8000}`);
+        app.listen(envConfig.PORT, () => {
+          console.log(`Server is running on http://localhost:${envConfig.PORT}`);
         });
     } catch (error) {
         console.error("Error during server startup:", error);
