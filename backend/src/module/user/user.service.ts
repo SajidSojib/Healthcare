@@ -63,8 +63,15 @@ const createDoctor = async (payload: ICreateDoctorPayload) => {
                 include: {
                     user: true,
                     specialities: {
-                        include: {
-                            speciality: true
+                        select: {
+                            speciality: {
+                                select: {
+                                    id: true,
+                                    title: true,
+                                    description: true,
+                                    icon: true
+                                }
+                            }
                         }
                     }
                 }
