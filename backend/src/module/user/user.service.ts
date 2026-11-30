@@ -1,0 +1,90 @@
+import { Role, Speciality } from "../../generated/prisma/client";
+import { auth } from "../../lib/auth";
+import { prisma } from "../../lib/prisma";
+import { ICreateDoctorPayload } from "./user.interface";
+
+const createDoctor = async (payload: ICreateDoctorPayload) => {
+    const specialities: Speciality[] = [];
+
+    for (const speciality of payload.specialities) {
+        const specialityData = await prisma.speciality.findUnique({
+            where: {
+                id: speciality.specialityId,
+            },
+        });
+
+        if (!specialityData) {
+            throw new Error(`Speciality with ID ${speciality.specialityId} not found`);
+        }
+        specialities.push(specialityData);
+    }
+
+    const userExists = await prisma.user.findUnique({
+        where: {
+            email: payload.doctor.email
+        }
+    })
+
+    if (userExists) {
+        throw new Error(`User with email ${payload.doctor.email} already exists`);
+    }
+
+    const user = await auth.api.signUpEmail({
+        body: {
+            name: payload.doctor.name,
+            email: payload.doctor.email,
+            password: payload.password,
+            role: Role.DOCTOR,
+            needPasswordChange: false,
+            image: payload.doctor.profilePhoto,
+        }
+    })
+
+    try {
+        const result = prisma.$transaction(async (tx) => {
+            const doctor = await tx.doctor.create({
+                data: {
+                    userId: user.user?.id as string,
+                    ...payload.doctor
+                }
+            })
+            const doctorSpecialities = specialities.map(speciality => ({
+                doctorId: doctor.id,
+                specialityId: speciality.id
+            }))
+            await tx.doctorSpeciality.createMany({
+                data: doctorSpecialities
+            })
+            
+            const doctorData = await tx.doctor.findUnique({
+                where: {
+                    id: doctor.id
+                },
+                include: {
+                    user: true,
+                    specialities: {
+                        include: {
+                            speciality: true
+                        }
+                    }
+                }
+            })
+            return doctorData;
+        })
+
+        return result;
+    } catch (error) {
+        console.log("Transaction error: ", error)
+        await prisma.user.delete({
+            where: {
+                id: user.user?.id
+            }
+        })
+        throw error;
+    }
+}
+
+
+export const userService = {
+    createDoctor,
+};
