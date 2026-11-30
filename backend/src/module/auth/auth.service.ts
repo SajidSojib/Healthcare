@@ -1,6 +1,8 @@
+import status from "http-status";
 import { UserStatus } from "../../generated/prisma/enums";
 import { auth } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
+import AppError from "../../utils/appError";
 
 interface IRegisterPatient {
   name: string;
@@ -22,7 +24,7 @@ const registerPatient = async (payload: IRegisterPatient) => {
     });
 
     if (!response.user) {
-      throw new Error("User registration failed");
+      throw new AppError(status.INTERNAL_SERVER_ERROR, "User registration failed");
     }
 
     try {
@@ -59,15 +61,17 @@ const loginUser = async (payload: ILoginUser) => {
         }
     })
 
-    if(!data.user) {
-        throw new Error("User login failed");
-    }
-    if(data.user.status === UserStatus.BLOCKED) {
-        throw new Error("User is blocked");
-    }
-    if(data.user.status === UserStatus.DELETED) {
-        throw new Error("User is deleted");
-    }
+     if (!data.user) {
+       throw new AppError(status.UNAUTHORIZED, "User login failed");
+     }
+
+     if (data.user.status === UserStatus.BLOCKED) {
+       throw new AppError(status.FORBIDDEN, "User is blocked");
+     }
+
+     if (data.user.status === UserStatus.DELETED) {
+       throw new AppError(status.NOT_FOUND, "User is deleted");
+     }
 
     return data
 }

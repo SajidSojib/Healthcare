@@ -1,4 +1,6 @@
 import dotenv from "dotenv";
+import AppError from "../utils/appError";
+import status from "http-status";
 
 
 interface IENVCONFIG {
@@ -24,7 +26,7 @@ const loadEnvVariables = (): IENVCONFIG => {
 
     requiredEnvVars.forEach((envVar) => {
         if (!process.env[envVar]) {
-            throw new Error(`Environment variable ${envVar} is required but not found.`);
+            throw new AppError(status.INTERNAL_SERVER_ERROR, `Missing required environment variable: ${envVar}`);
         }
     });
 

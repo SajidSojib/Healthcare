@@ -2,19 +2,52 @@
 import { NextFunction, Request, Response } from "express";
 import { envConfig } from "../config";
 import status from "http-status";
+import { ZodError } from "zod";
+import { TErrorResponse, TErrorSource } from "../interface/error.interface";
+import { handleZodError } from "../utils/handleZodError";
+import AppError from "../utils/appError";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const globalErrorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
-    if(envConfig.NODE_ENV === "development") {
-        console.error("Error from global error handler: ", err);
-    }
+export const globalErrorHandler = (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  err: any,
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  if (envConfig.NODE_ENV === "development") {
+    console.error("Error from global error handler: ", err);
+  }
 
-    const statusCode: number = err.statusCode || status.INTERNAL_SERVER_ERROR;
-    const message: string = "Internal Server Error";
+  let statusCode: number = err.statusCode || status.INTERNAL_SERVER_ERROR;
+  let message: string = "Internal Server Error";
+  let stack: string | undefined = undefined;
+  let errorSources: TErrorSource[] = [];
 
-    res.status(statusCode).json({
-        success: false,
-        message,
-        error: err.message,
-    });
-}
+  if (err instanceof ZodError) {
+    const simplifiedError = handleZodError(err);
+    statusCode = simplifiedError.statusCode as number;
+    message = simplifiedError.message;
+    errorSources = [...simplifiedError.errorSources];
+    stack = err.stack;
+
+  } else if (err instanceof AppError) {
+    statusCode = err.statusCode;
+    message = err.message;
+    stack = err.stack;
+    errorSources = [{ path: "", message: err.message }];
+    
+  } else if (err instanceof Error) {
+    statusCode = status.INTERNAL_SERVER_ERROR;
+    message = err.message;
+    stack = err.stack;
+  }
+
+  const errorResponse: TErrorResponse = {
+    success: false,
+    message,
+    errorSources,
+    error: envConfig.NODE_ENV === "development" ? err.message : undefined,
+    stack: envConfig.NODE_ENV === "development" ? stack : undefined,
+  };
+  res.status(statusCode).json(errorResponse);
+};
