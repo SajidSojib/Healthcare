@@ -40,7 +40,33 @@ const registerPatient = async (payload: IRegisterPatient) => {
       });
     });
 
+    const accessToken = tokenUtils.getAccessToken({
+      userId: data.user.id,
+      name: data.user.name,
+      email: data.user.email,
+      role: data.user.role,
+      image: data.user.image,
+      emailVerified: data.user.emailVerified,
+      status: data.user.status,
+      needPasswordChange: data.user.needPasswordChange,
+      isDeleted: data.user.isDeleted,
+    });
+
+    const refreshToken = tokenUtils.getRefreshToken({
+      userId: data.user.id,
+      name: data.user.name,
+      email: data.user.email,
+      role: data.user.role,
+      image: data.user.image,
+      emailVerified: data.user.emailVerified,
+      status: data.user.status,
+      needPasswordChange: data.user.needPasswordChange,
+      isDeleted: data.user.isDeleted,
+    });
+
     return {
+      accessToken,
+      refreshToken,
       ...data,
       patient,
     };

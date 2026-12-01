@@ -4,14 +4,26 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./prisma";
 import { Role, UserStatus } from "../generated/prisma/enums";
+import ms, { StringValue } from "ms";
+import { envConfig } from "../config";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  session: {
+    expiresIn:
+      ms(envConfig.BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN as StringValue) / 1000,
+    updateAge:
+      ms(envConfig.BETTER_AUTH_SESSION_TOKEN_UPDATE_AGE as StringValue) / 1000,
+    cookieCache: {
+      enabled: true,
+      maxAge: 5 * 60,
+    },
+  },
   emailAndPassword: {
     enabled: true,
-    autoSignIn: false,
+    autoSignIn: true,
   },
   user: {
     additionalFields: {
