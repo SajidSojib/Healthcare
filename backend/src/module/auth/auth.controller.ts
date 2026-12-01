@@ -5,15 +5,12 @@ import { sendResponse } from "../../utils/sendResponse";
 import status from "http-status";
 
 const registerPatient = catchAsync(async (req: Request, res: Response) => {
-    const {headers, response, patient} = await authService.registerPatient(req.body);
-    headers.getSetCookie().forEach((cookie) => {
-      res.append("Set-Cookie", cookie);
-    });
+    const result = await authService.registerPatient(req.body);
     sendResponse(res, {
       httpStatusCode: status.CREATED,
       success: true,
       message: "Patient registered successfully",
-      data: { ...response, patient },
+      data: result,
     });
 })
 
