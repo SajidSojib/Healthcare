@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { authController } from "./auth.controller";
-import { Role } from "../../generated/prisma/enums";
 import { checkAuth } from "../../middleware/checkAuth";
 
 const router = Router();
@@ -10,13 +9,19 @@ router.post("/login", authController.loginUser);
 
 router.get(
   "/me",
-  checkAuth(Role.ADMIN, Role.SUPER_ADMIN, Role.DOCTOR, Role.PATIENT),
+  checkAuth(),
   authController.getMe,
 );
 
 router.post(
   "/refresh-tokens",
   authController.getNewTokens,
+);
+
+router.post(
+  "/change-password",
+  checkAuth(),
+  authController.changePassword,
 );
 
 export const authRouter = router;

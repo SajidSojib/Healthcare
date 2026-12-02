@@ -6,11 +6,15 @@ import { prisma } from "./prisma";
 import { Role, UserStatus } from "../generated/prisma/enums";
 import ms, { StringValue } from "ms";
 import { envConfig } from "../config";
+import { bearer } from "better-auth/plugins";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  plugins: [
+    bearer()
+  ],
   session: {
     expiresIn:
       ms(envConfig.BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN as StringValue) / 1000,

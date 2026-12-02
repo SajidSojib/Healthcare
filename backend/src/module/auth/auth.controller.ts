@@ -77,9 +77,27 @@ const getNewTokens = catchAsync(async (req: Request, res: Response) => {
 })
 
 
+const changePassword = catchAsync(async (req: Request, res: Response) => {
+    const sessionToken = req.cookies["better-auth.session_token"];
+    if (!sessionToken) {
+        throw new AppError(status.UNAUTHORIZED, "Unauthorized: No session token provided");
+    }
+
+    const result = await authService.changePassword(req.body, sessionToken);
+
+    sendResponse(res, {
+        httpStatusCode: status.OK,
+        success: true,
+        message: "Password changed successfully",
+        data: result,
+    })
+})
+
+
 export const authController = {
     registerPatient,
     loginUser,
     getMe,
     getNewTokens,
+    changePassword,
 }

@@ -8,16 +8,8 @@ import { jwtUtils } from "../../utils/jwt";
 import { envConfig } from "../../config";
 import { JwtPayload } from "jsonwebtoken";
 import ms, { StringValue } from "ms";
+import { IChangePasswordPayload, ILoginUser, IRegisterPatient } from "./auth.interface";
 
-interface IRegisterPatient {
-  name: string;
-  email: string;
-  password: string;
-}
-interface ILoginUser {
-  email: string;
-  password: string;
-}
 
 const registerPatient = async (payload: IRegisterPatient) => {
   const { name, email, password } = payload;
@@ -174,6 +166,7 @@ const getMe = async (userId: string) => {
 
 
 const getNewToken = async (refreshToken: string, sessionToken: string) => {
+    // getting user using prisma
   const isSessionTokenValid = await prisma.session.findFirst({
     where: {
       token: sessionToken
@@ -244,9 +237,36 @@ const getNewToken = async (refreshToken: string, sessionToken: string) => {
   };
 };
 
+
+const changePassword = async ( payload: IChangePasswordPayload, sessionToken: string) => {
+    const session = await auth.api.getSession({
+        headers: new Headers({
+            Authorization: `Bearer ${sessionToken}`,
+        }),
+    });
+    if (!session || !session.user) {
+        throw new AppError(status.UNAUTHORIZED, "Unauthorized: Invalid session token");
+    }
+    console.log({payload})
+    const { currentPassword, newPassword } = payload;
+
+    const result = await auth.api.changePassword({
+        body: {
+            currentPassword,
+            newPassword,
+            revokeOtherSessions: true,
+        },
+        headers: new Headers({
+            Authorization: `Bearer ${sessionToken}`,
+        }),
+    });
+    return result;
+}
+
 export const authService = {
   registerPatient,
   loginUser,
   getMe,
   getNewToken,
+  changePassword,
 };
