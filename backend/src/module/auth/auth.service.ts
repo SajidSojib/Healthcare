@@ -239,6 +239,7 @@ const getNewToken = async (refreshToken: string, sessionToken: string) => {
 
 
 const changePassword = async ( payload: IChangePasswordPayload, sessionToken: string) => {
+    // getting user using better-auth
     const session = await auth.api.getSession({
         headers: new Headers({
             Authorization: `Bearer ${sessionToken}`,
@@ -260,6 +261,41 @@ const changePassword = async ( payload: IChangePasswordPayload, sessionToken: st
             Authorization: `Bearer ${sessionToken}`,
         }),
     });
+
+    const accessToken = tokenUtils.getAccessToken({
+      userId: session.user.id,
+      name: session.user.name,
+      email: session.user.email,
+      role: session.user.role,
+      image: session.user.image,
+      emailVerified: session.user.emailVerified,
+      status: session.user.status,
+      needPasswordChange: session.user.needPasswordChange,
+      isDeleted: session.user.isDeleted,
+    });
+
+    const refreshToken = tokenUtils.getRefreshToken({
+      userId: session.user.id,
+      name: session.user.name,
+      email: session.user.email,
+      role: session.user.role,
+      image: session.user.image,
+      emailVerified: session.user.emailVerified,
+      status: session.user.status,
+      needPasswordChange: session.user.needPasswordChange,
+      isDeleted: session.user.isDeleted,
+    });
+    return { ...result, accessToken, refreshToken };
+}
+
+
+const logoutUser = async (sessionToken: string) => {
+    const result = await auth.api.signOut({
+        headers: new Headers({
+            Authorization: `Bearer ${sessionToken}`,
+        }),
+    });
+
     return result;
 }
 
@@ -269,4 +305,5 @@ export const authService = {
   getMe,
   getNewToken,
   changePassword,
+  logoutUser,
 };

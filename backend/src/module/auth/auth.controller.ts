@@ -5,6 +5,7 @@ import { sendResponse } from "../../utils/sendResponse";
 import status from "http-status";
 import { tokenUtils } from "../../utils/token";
 import AppError from "../../utils/appError";
+import { cookieUtils } from "../../utils/cookie";
 
 const registerPatient = catchAsync(async (req: Request, res: Response) => {
     const result = await authService.registerPatient(req.body);
@@ -85,11 +86,50 @@ const changePassword = catchAsync(async (req: Request, res: Response) => {
 
     const result = await authService.changePassword(req.body, sessionToken);
 
+    const { accessToken, refreshToken, token } = result;
+    tokenUtils.setAccessTokenCookie(res, accessToken);
+    tokenUtils.setRefreshTokenCookie(res, refreshToken);
+    tokenUtils.setBetterAuthSessionCookie(res, token as string);
+
     sendResponse(res, {
         httpStatusCode: status.OK,
         success: true,
         message: "Password changed successfully",
         data: result,
+    })
+})
+
+
+const looutUser = catchAsync(async (req: Request, res: Response) => {
+    const sessionToken = req.cookies["better-auth.session_token"];
+    if (!sessionToken) {
+        throw new AppError(status.UNAUTHORIZED, "Unauthorized: No session token provided");
+    }
+
+    await authService.logoutUser(sessionToken);
+
+    // Clear cookies
+    cookieUtils.clearCookie(res, "accessToken", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "strict",
+    });
+    cookieUtils.clearCookie(res, "refreshToken", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "strict",
+    });
+    cookieUtils.clearCookie(res, "better-auth.session_token", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "strict",
+    });
+
+    sendResponse(res, {
+        httpStatusCode: status.OK,
+        success: true,
+        message: "User logged out successfully",
+        data: null,
     })
 })
 
@@ -100,4 +140,5 @@ export const authController = {
     getMe,
     getNewTokens,
     changePassword,
+    looutUser,
 }

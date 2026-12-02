@@ -24,4 +24,10 @@ router.post(
   authController.changePassword,
 );
 
+router.post(
+  "/logout",
+  checkAuth(),
+  authController.looutUser,
+);
+
 export const authRouter = router;
