@@ -4,6 +4,10 @@ import { auth } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
 import AppError from "../../utils/appError";
 import { tokenUtils } from "../../utils/token";
+import { jwtUtils } from "../../utils/jwt";
+import { envConfig } from "../../config";
+import { JwtPayload } from "jsonwebtoken";
+import ms, { StringValue } from "ms";
 
 interface IRegisterPatient {
   name: string;
@@ -143,19 +147,19 @@ const getMe = async (userId: string) => {
     include: {
       patient: {
         include: {
-            patientHealthData: true,
-            appointments: true,
-            prescriptions: true,
-            reviews: true,
-        }
+          patientHealthData: true,
+          appointments: true,
+          prescriptions: true,
+          reviews: true,
+        },
       },
       doctor: {
         include: {
-            specialities: true,
-            appointments: true,
-            prescriptions: true,
-            reviews: true,
-        }
+          specialities: true,
+          appointments: true,
+          prescriptions: true,
+          reviews: true,
+        },
       },
       admin: true,
     },
@@ -168,8 +172,81 @@ const getMe = async (userId: string) => {
   return user;
 };
 
+
+const getNewToken = async (refreshToken: string, sessionToken: string) => {
+  const isSessionTokenValid = await prisma.session.findFirst({
+    where: {
+      token: sessionToken
+    },
+    include: {
+      user: true,
+    },
+  });
+  if (!isSessionTokenValid) {
+    throw new AppError(
+      status.UNAUTHORIZED,
+      "Unauthorized: Invalid session token",
+    );
+  }
+
+  const verifyRefreshToken = jwtUtils.verifyToken(
+    refreshToken,
+    envConfig.REFRESH_TOKEN_SECRET,
+  );
+  if (!verifyRefreshToken.success) {
+    throw new AppError(
+      status.UNAUTHORIZED,
+      "Unauthorized: Invalid refresh token",
+    );
+  }
+
+  const data = verifyRefreshToken as JwtPayload;
+
+  const newAccessToken = tokenUtils.getAccessToken({
+    userId: data.id,
+    name: data.name,
+    email: data.email,
+    role: data.role,
+    image: data.image,
+    emailVerified: data.emailVerified,
+    status: data.status,
+    needPasswordChange: data.needPasswordChange,
+    isDeleted: data.isDeleted,
+  });
+
+  const newRefreshToken = tokenUtils.getRefreshToken({
+    userId: data.id,
+    name: data.name,
+    email: data.email,
+    role: data.role,
+    image: data.image,
+    emailVerified: data.emailVerified,
+    status: data.status,
+    needPasswordChange: data.needPasswordChange,
+    isDeleted: data.isDeleted,
+  });
+
+  const {token} = await prisma.session.update({
+    where: {
+      token: sessionToken,
+    },
+    data: {
+      token: sessionToken,
+      expiresAt: new Date(Date.now() + ms(envConfig.BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN as StringValue)),
+      updatedAt: new Date(),
+    },
+  });
+
+  return {
+    accessToken: newAccessToken,
+    refreshToken: newRefreshToken,
+    sessionToken: token,
+  };
+};
+
 export const authService = {
   registerPatient,
   loginUser,
   getMe,
+  getNewToken,
 };

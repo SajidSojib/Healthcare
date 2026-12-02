@@ -4,6 +4,7 @@ import { authService } from "./auth.service";
 import { sendResponse } from "../../utils/sendResponse";
 import status from "http-status";
 import { tokenUtils } from "../../utils/token";
+import AppError from "../../utils/appError";
 
 const registerPatient = catchAsync(async (req: Request, res: Response) => {
     const result = await authService.registerPatient(req.body);
@@ -53,8 +54,32 @@ const getMe = catchAsync(async (req: Request, res: Response) => {
 })
 
 
+const getNewTokens = catchAsync(async (req: Request, res: Response) => {
+    const refreshToken = req.cookies.refreshToken;
+    const betterAuthSessionToken = req.cookies["better-auth.session_token"];
+
+    if (!refreshToken || !betterAuthSessionToken) {
+        throw new AppError(status.UNAUTHORIZED, "Unauthorized: No refresh token or session token provided");
+    }
+
+    const { accessToken, refreshToken: newRefreshToken, sessionToken } = await authService.getNewToken(refreshToken, betterAuthSessionToken);
+
+    tokenUtils.setAccessTokenCookie(res, accessToken);
+    tokenUtils.setRefreshTokenCookie(res, newRefreshToken);
+    tokenUtils.setBetterAuthSessionCookie(res, sessionToken);
+
+    sendResponse(res, {
+        httpStatusCode: status.OK,
+        success: true,
+        message: "New tokens generated successfully",
+        data: { accessToken, refreshToken: newRefreshToken, sessionToken },
+    })
+})
+
+
 export const authController = {
     registerPatient,
     loginUser,
     getMe,
+    getNewTokens,
 }
