@@ -6,6 +6,8 @@ import status from "http-status";
 import { tokenUtils } from "../../utils/token";
 import AppError from "../../utils/appError";
 import { cookieUtils } from "../../utils/cookie";
+import { envConfig } from "../../config";
+import { auth } from "../../lib/auth";
 
 const registerPatient = catchAsync(async (req: Request, res: Response) => {
     const result = await authService.registerPatient(req.body);
@@ -112,17 +114,17 @@ const looutUser = catchAsync(async (req: Request, res: Response) => {
     cookieUtils.clearCookie(res, "accessToken", {
         httpOnly: true,
         secure: true,
-        sameSite: "strict",
+        sameSite: "none",
     });
     cookieUtils.clearCookie(res, "refreshToken", {
         httpOnly: true,
         secure: true,
-        sameSite: "strict",
+        sameSite: "none",
     });
     cookieUtils.clearCookie(res, "better-auth.session_token", {
         httpOnly: true,
         secure: true,
-        sameSite: "strict",
+        sameSite: "none",
     });
 
     sendResponse(res, {
@@ -176,6 +178,62 @@ const resetPassword = catchAsync(async (req: Request, res: Response) => {
 })
 
 
+const googleLogin = catchAsync(async (req: Request, res: Response) => {
+    const redirectPath = req.query.redirect as string || "/dashboard";
+
+    const encodedRedirectPath = encodeURIComponent(redirectPath as string);
+    const callbackURL = `${envConfig.BETTER_AUTH_URL}/api/auth/google/success?redirect=${encodedRedirectPath}`;
+
+    res.render("googleRedirect", {
+        betterAuthURL: envConfig.BETTER_AUTH_URL,
+        callbackURL,
+    });
+})
+
+
+const googleLoginSuccess = catchAsync(async (req: Request, res: Response) => {
+    const redirectPath = req.query.redirect as string || "/dashboard";
+
+    const sessionToken = req.cookies["better-auth.session_token"];
+    if (!sessionToken) {
+        return res.redirect(`${envConfig.FRONTEND_URL}/login?error=oauth_failed`);
+    }
+
+    const session = await auth.api.getSession({
+        headers: {
+            "Cookie": `better-auth.session_token=${sessionToken}`,
+        },
+    })
+
+    if (!session) {
+        return res.redirect(`${envConfig.FRONTEND_URL}/login?error=session_not_found`);
+    }
+
+    if ( session && !session.user ) {
+        return res.redirect(`${envConfig.FRONTEND_URL}/login?error=no_user_found`);
+    }
+    
+    const result = await authService.googleLoginSuccess(session);
+
+    const { accessToken, refreshToken } = result;
+
+    tokenUtils.setAccessTokenCookie(res, accessToken);
+    tokenUtils.setRefreshTokenCookie(res, refreshToken);
+
+    const isValidRedirectPath = redirectPath.startsWith("/") && !redirectPath.startsWith("//");
+    const finalRedirectPath = isValidRedirectPath ? redirectPath : "/dashboard";
+
+    res.redirect(`${envConfig.FRONTEND_URL}${finalRedirectPath}`);
+})
+
+
+const handleOAuthError = catchAsync(async (req: Request, res: Response) => {
+    console.log("here---------------")
+    const error = req.query.error as string || "OAuth_failed";
+    res.redirect(`${envConfig.FRONTEND_URL}/login?error=${error}`);
+});
+
+
 export const authController = {
     registerPatient,
     loginUser,
@@ -186,4 +244,7 @@ export const authController = {
     verifyEmail,
     forgetPassword,
     resetPassword,
+    googleLogin,
+    googleLoginSuccess,
+    handleOAuthError,
 }

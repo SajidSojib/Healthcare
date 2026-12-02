@@ -27,8 +27,8 @@ const setAccessTokenCookie = ( res: Response, accessToken: string) => {
   const maxAge = ms(envConfig.ACCESS_TOKEN_EXPIRES_IN as StringValue);
   cookieUtils.setCookie(res, "accessToken", accessToken, {
     httpOnly: true,
-    secure: envConfig.NODE_ENV === "production",
-    sameSite: "strict",
+    secure: true,
+    sameSite: "none",
     path: "/",
     maxAge,
   });
@@ -38,8 +38,8 @@ const setRefreshTokenCookie = (res: Response, refreshToken: string) => {
   const maxAge = ms(envConfig.REFRESH_TOKEN_EXPIRES_IN as StringValue);
   cookieUtils.setCookie(res, "refreshToken", refreshToken, {
     httpOnly: true,
-    secure: envConfig.NODE_ENV === "production",
-    sameSite: "strict",
+    secure: true,
+    sameSite: "none",
     path: "/",
     maxAge,
   });
@@ -49,8 +49,8 @@ const setBetterAuthSessionCookie = (res: Response, sessionToken: string) => {
   const maxAge = ms(envConfig.BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN as StringValue);
   cookieUtils.setCookie(res, "better-auth.session_token", sessionToken, {
     httpOnly: true,
-    secure: envConfig.NODE_ENV === "production",
-    sameSite: "strict",
+    secure: true,
+    sameSite: "none",
     path: "/",
     maxAge,
   });

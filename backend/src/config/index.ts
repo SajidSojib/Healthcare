@@ -8,6 +8,7 @@ interface IENVCONFIG {
   PORT: string;
   DATABASE_URL: string;
   BACKEND_URL: string;
+  FRONTEND_URL: string;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
   BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN: string;
@@ -23,6 +24,9 @@ interface IENVCONFIG {
     SMTP_PORT: number;
     SMTP_FROM: string;
   }
+  GOOGLE_CLIENT_ID: string;
+  GOOGLE_CLIENT_SECRET: string;
+  GOOGLE_CALLBACK_URL: string;
 }
 
 dotenv.config();
@@ -33,6 +37,7 @@ const loadEnvVariables = (): IENVCONFIG => {
         "PORT",
         "DATABASE_URL",
         "BACKEND_URL",
+        "FRONTEND_URL",
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
         "BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN",
@@ -45,7 +50,10 @@ const loadEnvVariables = (): IENVCONFIG => {
         "EMAIL_SENDER_SMTP_PASS",
         "EMAIL_SENDER_SMTP_HOST",
         "EMAIL_SENDER_SMTP_PORT",
-        "EMAIL_SENDER_SMTP_FROM"
+        "EMAIL_SENDER_SMTP_FROM",
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_CALLBACK_URL",
     ];
 
     requiredEnvVars.forEach((envVar) => {
@@ -59,6 +67,7 @@ const loadEnvVariables = (): IENVCONFIG => {
         PORT: process.env.PORT as string,
         DATABASE_URL: process.env.DATABASE_URL as string,
         BACKEND_URL: process.env.BACKEND_URL as string,
+        FRONTEND_URL: process.env.FRONTEND_URL as string,
         BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET as string,
         BETTER_AUTH_URL: process.env.BETTER_AUTH_URL as string,
         BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN: process.env.BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN as string,
@@ -73,7 +82,10 @@ const loadEnvVariables = (): IENVCONFIG => {
             SMTP_HOST: process.env.EMAIL_SENDER_SMTP_HOST as string,
             SMTP_PORT: Number(process.env.EMAIL_SENDER_SMTP_PORT as string),
             SMTP_FROM: process.env.EMAIL_SENDER_SMTP_FROM as string
-        }
+        },
+        GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID as string,
+        GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET as string,
+        GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL as string,
     };
 }
 

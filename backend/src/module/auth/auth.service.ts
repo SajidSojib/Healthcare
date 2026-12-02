@@ -248,7 +248,17 @@ const changePassword = async ( payload: IChangePasswordPayload, sessionToken: st
     if (!session || !session.user) {
         throw new AppError(status.UNAUTHORIZED, "Unauthorized: Invalid session token");
     }
-    console.log({payload})
+
+    const isGoogleUser = await prisma.account.findFirst({
+      where: {
+        userId: session.user.id,
+        providerId: "google",
+      },
+    });
+    if (isGoogleUser) {
+      throw new AppError(status.FORBIDDEN, "Google user do not need to change password. You can login using Google Sign-In");
+    }
+
     const { currentPassword, newPassword } = payload;
 
     const result = await auth.api.changePassword({
@@ -354,6 +364,16 @@ const forgetPassword = async (email: string) => {
         throw new AppError(status.NOT_FOUND, "User is deleted");
     }
 
+    const isGoogleUser = await prisma.account.findFirst({
+      where: {
+        userId: user.id,
+        providerId: "google",
+      },
+    });
+    if (isGoogleUser) {
+      throw new AppError(status.FORBIDDEN, "Google user cannot reset password. You can login using Google Sign-In");
+    }
+
     await auth.api.requestPasswordResetEmailOTP({
         body: {
             email,
@@ -379,6 +399,16 @@ const resetPassword = async (email: string, otp: string, newPassword: string) =>
       throw new AppError(status.NOT_FOUND, "User is deleted");
     }
 
+    const isGoogleUser = await prisma.account.findFirst({
+      where: {
+        userId: user.id,
+        providerId: "google",
+      },
+    });
+    if (isGoogleUser) {
+      throw new AppError(status.FORBIDDEN, "Google user cannot reset password. You can login using Google Sign-In");
+    }
+
     await auth.api.resetPasswordEmailOTP({
       body: {
         email,
@@ -386,12 +416,72 @@ const resetPassword = async (email: string, otp: string, newPassword: string) =>
         password: newPassword,
       },
     });
+    if (user.needPasswordChange) {
+      await prisma.user.update({
+        where: {
+          email,
+        },
+        data: {
+          needPasswordChange: false,
+        },
+      });
+    }
     await prisma.session.deleteMany({
       where: {
         userId: user?.id,
       },
       
     });
+}
+
+
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const googleLoginSuccess = async (session: any) => {
+    const patient = await prisma.patient.findUnique({
+        where: {
+            userId: session.user.id,
+        },
+    });
+
+    if (!patient) {
+        await prisma.patient.create({
+            data: {
+                userId: session.user.id,
+                name: session.user.name,
+                email: session.user.email,
+            },
+        });
+    }
+
+    const accessToken = tokenUtils.getAccessToken({
+        userId: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        role: session.user.role,
+        image: session.user.image,
+        emailVerified: session.user.emailVerified,
+        status: session.user.status,
+        needPasswordChange: session.user.needPasswordChange,
+        isDeleted: session.user.isDeleted,
+    });
+
+    const refreshToken = tokenUtils.getRefreshToken({
+        userId: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        role: session.user.role,
+        image: session.user.image,
+        emailVerified: session.user.emailVerified,
+        status: session.user.status,
+        needPasswordChange: session.user.needPasswordChange,
+        isDeleted: session.user.isDeleted,
+    });
+
+    return {
+        accessToken,
+        refreshToken,
+    };
 }
 
 export const authService = {
@@ -404,4 +494,5 @@ export const authService = {
   verifyEmail,
   forgetPassword,
   resetPassword,
+  googleLoginSuccess,
 };

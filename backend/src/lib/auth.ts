@@ -10,9 +10,13 @@ import { bearer, emailOTP } from "better-auth/plugins";
 import { sendEmail } from "../utils/email";
 
 export const auth = betterAuth({
+  baseURL: envConfig.BETTER_AUTH_URL,
+  secret: envConfig.BETTER_AUTH_SECRET,
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  trustedOrigins: [envConfig.FRONTEND_URL, envConfig.BACKEND_URL],
+
   plugins: [
     bearer(),
     emailOTP({
@@ -67,6 +71,7 @@ export const auth = betterAuth({
       otpLength: 6,
     })
   ],
+
   session: {
     expiresIn:
       ms(envConfig.BETTER_AUTH_SESSION_TOKEN_EXPIRES_IN as StringValue) / 1000,
@@ -77,6 +82,29 @@ export const auth = betterAuth({
       maxAge: 5 * 60,
     },
   },
+
+  advanced: {
+    useSecureCookies: envConfig.NODE_ENV === "production",
+    cookies: {
+      state: {
+        attributes: {
+          httpOnly: true,
+          secure: true,
+          sameSite: "none",
+          path: "/",
+        }
+      },
+      sessionToken: {
+        attributes: {
+          httpOnly: true,
+          secure: true,
+          sameSite: "none",
+          path: "/",
+        }
+      }
+    }
+  },
+
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
@@ -86,6 +114,24 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
   },
+
+  socialProviders: {
+    google: {
+      clientId: envConfig.GOOGLE_CLIENT_ID,
+      clientSecret: envConfig.GOOGLE_CLIENT_SECRET,
+      mapProfileToUser: () => {
+        return {
+          role: Role.PATIENT,
+          status: UserStatus.ACTIVE,
+          needPasswordChange: false,
+          emailVerified: true,
+          isDeleted: false,
+          deletedAt: null,
+        }
+      }
+    }
+  },
+
   user: {
     additionalFields: {
       role: {

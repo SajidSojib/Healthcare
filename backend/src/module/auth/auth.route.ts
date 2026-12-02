@@ -45,4 +45,19 @@ router.post(
   authController.resetPassword,
 );
 
+router.get(
+  "/login/google",
+  authController.googleLogin,
+);
+
+router.get(
+  "/google/success",
+  authController.googleLoginSuccess,
+);
+
+router.get(
+  "/oauth/error",
+  authController.handleOAuthError,
+);
+
 export const authRouter = router;

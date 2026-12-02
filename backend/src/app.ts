@@ -1,12 +1,26 @@
 import express, { Application, Request, Response } from "express";
+import cors from "cors";
 import { indexRoutes } from "./routes";
 import { globalErrorHandler } from "./middleware/globalErrorHandler";
 import { notFound } from "./middleware/notFound";
 import cookieParser from "cookie-parser";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./lib/auth";
+import path from "path";
+import { envConfig } from "./config";
 
 const app: Application = express();
 
-// Enable URL-encoded form data parsing
+app.set("view engine", "ejs");
+app.set("views", path.join(process.cwd(), "src/templates"));
+
+app.use(cors({
+  origin: [envConfig.FRONTEND_URL, envConfig.BACKEND_URL],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+}))
+
 app.use(express.urlencoded({ extended: true }));
 
 // Middleware to parse JSON bodies and cookies
@@ -18,8 +32,8 @@ app.get("/", (req: Request, res: Response) => {
   res.send("Hello, TypeScript + Express!");
 });
 
-
 app.use("/api", indexRoutes);
+app.use("/api/auth", toNodeHandler(auth));
 
 
 app.use(globalErrorHandler);
