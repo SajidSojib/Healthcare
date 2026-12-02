@@ -30,4 +30,9 @@ router.post(
   authController.looutUser,
 );
 
+router.post(
+  "/verify-email",
+  authController.verifyEmail,
+);
+
 export const authRouter = router;

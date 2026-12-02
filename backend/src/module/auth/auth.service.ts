@@ -70,7 +70,7 @@ const registerPatient = async (payload: IRegisterPatient) => {
     console.log("Transaction error ", error);
     await prisma.user.delete({
       where: {
-        id: data.user.id,
+        email
       },
     });
     throw error;
@@ -299,6 +299,32 @@ const logoutUser = async (sessionToken: string) => {
     return result;
 }
 
+
+const verifyEmail = async ( email: string, otp: string) => {
+    console.log(email, otp)
+    const result = await auth.api.verifyEmailOTP({
+        body: {
+            email,
+            otp,
+        },
+    });
+
+    if (!result.status) {
+        throw new AppError(status.UNAUTHORIZED, "Unauthorized: Invalid OTP");
+    }
+
+    if(!result.user.emailVerified){
+        await prisma.user.update({
+            where: {
+                email,
+            },
+            data: {
+                emailVerified: true,
+            },
+        });
+    }
+}
+
 export const authService = {
   registerPatient,
   loginUser,
@@ -306,4 +332,5 @@ export const authService = {
   getNewToken,
   changePassword,
   logoutUser,
+  verifyEmail,
 };

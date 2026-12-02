@@ -6,14 +6,44 @@ import { prisma } from "./prisma";
 import { Role, UserStatus } from "../generated/prisma/enums";
 import ms, { StringValue } from "ms";
 import { envConfig } from "../config";
-import { bearer } from "better-auth/plugins";
+import { bearer, emailOTP } from "better-auth/plugins";
+import { sendEmail } from "../utils/email";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
   plugins: [
-    bearer()
+    bearer(),
+    emailOTP({
+      overrideDefaultEmailVerification: true,
+      async sendVerificationOTP ({email, otp, type}) {
+        if (type === "email-verification") {
+          const user = await prisma.user.findUnique({
+            where: { email },
+          });
+
+          if (user && !user.emailVerified) {
+            sendEmail({
+              to: email,
+              subject: "Verify Your Email Address",
+              templateName: "emailVerification",
+              templateData: {
+                name: user.name,
+                email: user.email,
+                otp,
+                expiresInMinutes: 3,
+                appName: "PH HealthCare",
+                supportEmail: "support@phhealthcare.com",
+                year: new Date().getFullYear(),
+              },
+            });
+          }
+        }
+      },
+      expiresIn: 3 * 60, // 3 minutes in seconds
+      otpLength: 6,
+    })
   ],
   session: {
     expiresIn:
@@ -27,7 +57,12 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
-    autoSignIn: true,
+    requireEmailVerification: true,
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
   },
   user: {
     additionalFields: {

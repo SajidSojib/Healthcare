@@ -134,6 +134,20 @@ const looutUser = catchAsync(async (req: Request, res: Response) => {
 })
 
 
+const verifyEmail = catchAsync(async (req: Request, res: Response) => {
+    const { email, otp } = req.body;
+
+    await authService.verifyEmail(email, otp);
+
+    sendResponse(res, {
+        httpStatusCode: status.OK,
+        success: true,
+        message: "Email verified successfully",
+        data: null,
+    })
+})
+
+
 export const authController = {
     registerPatient,
     loginUser,
@@ -141,4 +155,5 @@ export const authController = {
     getNewTokens,
     changePassword,
     looutUser,
+    verifyEmail,
 }
