@@ -134,7 +134,42 @@ const loginUser = async (payload: ILoginUser) => {
   };
 };
 
+
+const getMe = async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
+    include: {
+      patient: {
+        include: {
+            patientHealthData: true,
+            appointments: true,
+            prescriptions: true,
+            reviews: true,
+        }
+      },
+      doctor: {
+        include: {
+            specialities: true,
+            appointments: true,
+            prescriptions: true,
+            reviews: true,
+        }
+      },
+      admin: true,
+    },
+  });
+
+  if (!user) {
+    throw new AppError(status.NOT_FOUND, "User not found");
+  }
+
+  return user;
+};
+
 export const authService = {
   registerPatient,
   loginUser,
+  getMe,
 };

@@ -3,7 +3,7 @@ import { Role, Speciality } from "../../generated/prisma/client";
 import { auth } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
 import AppError from "../../utils/appError";
-import { ICreateDoctorPayload } from "./user.interface";
+import { ICreateAdminPayload, ICreateDoctorPayload } from "./user.interface";
 
 const createDoctor = async (payload: ICreateDoctorPayload) => {
     const specialities: Speciality[] = [];
@@ -40,7 +40,7 @@ const createDoctor = async (payload: ICreateDoctorPayload) => {
             email: payload.doctor.email,
             password: payload.password,
             role: Role.DOCTOR,
-            needPasswordChange: false,
+            needPasswordChange: true,
             image: payload.doctor.profilePhoto,
         }
     })
@@ -97,6 +97,35 @@ const createDoctor = async (payload: ICreateDoctorPayload) => {
 }
 
 
+const createAdmin = async (payload: ICreateAdminPayload) => {
+  const userExists = await prisma.user.findUnique({
+    where: {
+      email: payload.admin.email,
+    },
+  });
+
+  if (userExists) {
+    throw new AppError(
+      status.CONFLICT,
+      `User with email ${payload.admin.email} already exists`,
+    );
+  }
+
+  const admin = await auth.api.signUpEmail({
+    body: {
+      name: payload.admin.name,
+      email: payload.admin.email,
+      password: payload.password,
+      role: Role.ADMIN,
+      needPasswordChange: true,
+      image: payload.admin.profilePhoto,
+      rememberMe: false,
+    },
+  });
+  return admin;
+};
+
 export const userService = {
     createDoctor,
+    createAdmin
 };

@@ -61,7 +61,28 @@ export const checkAuth =
                     throw new AppError(status.FORBIDDEN, "Forbidden: You do not have permission to access this resource");
                 }
 
+                req.user = {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email,
+                    image: user.image,
+                    role: user.role,
+                    emailVerified: user.emailVerified,
+                    status: user.status,
+                    needPasswordChange: user.needPasswordChange,
+                    isDeleted: user.isDeleted,
+                };
+
             }
+            const accessToken = cookieUtils.getCookie(req, "accessToken");
+
+            if (!accessToken) {
+              throw new AppError(
+                status.UNAUTHORIZED,
+                "Unauthorized access! No access token provided.",
+              );
+            }
+
         }
 
         const accessToken = cookieUtils.getCookie(req, "accessToken");
@@ -88,6 +109,8 @@ export const checkAuth =
             "Forbidden: You do not have permission to access this resource",
           );
         }
+
+
 
         next();
         

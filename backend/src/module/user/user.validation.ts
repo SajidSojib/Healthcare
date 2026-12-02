@@ -1,7 +1,7 @@
 import z from "zod";
 import { Gender } from "../../generated/prisma/enums";
 
-export const createDoctorZodObject = z.object({
+const createDoctorZodObject = z.object({
   password: z
     .string("Password is required")
     .min(8, "Password must be at least 8 characters long")
@@ -52,3 +52,31 @@ export const createDoctorZodObject = z.object({
         })
     ).nonempty("At least one speciality is required"),
 });
+
+
+const createAdminZodObject = z.object({
+  password: z
+    .string("Password is required")
+    .min(8, "Password must be at least 8 characters long")
+    .max(128, { message: "Password is too long" })
+    .regex(/[A-Z]/, { message: "Include at least one uppercase letter (A-Z)" })
+    .regex(/[a-z]/, { message: "Include at least one lowercase letter (a-z)" })
+    .regex(/[^A-Za-z0-9]/, {
+      message: "Include at least one special character",
+    }),
+
+  admin: z.object({
+    name: z
+      .string("Name is required")
+      .min(2, "Name must be at least 2 characters long")
+      .max(50, "Name must be at most 50 characters long"),
+    email: z.email("Invalid email address"),
+    profilePhoto: z.string().optional()
+  }),
+});
+
+
+export const userValidation = {
+  createDoctorZodObject,
+  createAdminZodObject,
+};

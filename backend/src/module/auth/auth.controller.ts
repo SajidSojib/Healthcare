@@ -39,7 +39,22 @@ const loginUser = catchAsync(async (req: Request, res: Response) => {
 })
 
 
+const getMe = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user.id;
+
+    const result = await authService.getMe(userId);
+
+    sendResponse(res, {
+        httpStatusCode: status.OK,
+        success: true,
+        message: "User fetched successfully",
+        data: result,
+    })
+})
+
+
 export const authController = {
     registerPatient,
-    loginUser
+    loginUser,
+    getMe,
 }
