@@ -262,6 +262,17 @@ const changePassword = async ( payload: IChangePasswordPayload, sessionToken: st
         }),
     });
 
+    if(session.user.needPasswordChange){
+        await prisma.user.update({
+            where: {
+                id: session.user.id,
+            },
+            data: {
+                needPasswordChange: false,
+            },
+        });
+    }
+
     const accessToken = tokenUtils.getAccessToken({
       userId: session.user.id,
       name: session.user.name,
@@ -325,6 +336,64 @@ const verifyEmail = async ( email: string, otp: string) => {
     }
 }
 
+
+const forgetPassword = async (email: string) => {
+    const user = await prisma.user.findUnique({
+        where: {
+            email,
+        },
+    });
+
+    if (!user) {
+        throw new AppError(status.NOT_FOUND, "User not found");
+    }
+    if ( !user.emailVerified ) {
+        throw new AppError(status.FORBIDDEN, "Email is not verified");
+    }
+    if (user.isDeleted || user.status === UserStatus.DELETED) {
+        throw new AppError(status.NOT_FOUND, "User is deleted");
+    }
+
+    await auth.api.requestPasswordResetEmailOTP({
+        body: {
+            email,
+        },
+    });
+}
+
+
+const resetPassword = async (email: string, otp: string, newPassword: string) => {
+    const user = await prisma.user.findUnique({
+      where: {
+        email,
+      },
+    });
+
+    if (!user) {
+      throw new AppError(status.NOT_FOUND, "User not found");
+    }
+    if (!user.emailVerified) {
+      throw new AppError(status.FORBIDDEN, "Email is not verified");
+    }
+    if (user.isDeleted || user.status === UserStatus.DELETED) {
+      throw new AppError(status.NOT_FOUND, "User is deleted");
+    }
+
+    await auth.api.resetPasswordEmailOTP({
+      body: {
+        email,
+        otp,
+        password: newPassword,
+      },
+    });
+    await prisma.session.deleteMany({
+      where: {
+        userId: user?.id,
+      },
+      
+    });
+}
+
 export const authService = {
   registerPatient,
   loginUser,
@@ -333,4 +402,6 @@ export const authService = {
   changePassword,
   logoutUser,
   verifyEmail,
+  forgetPassword,
+  resetPassword,
 };

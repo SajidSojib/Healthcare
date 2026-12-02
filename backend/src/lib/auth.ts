@@ -32,7 +32,29 @@ export const auth = betterAuth({
                 name: user.name,
                 email: user.email,
                 otp,
-                expiresInMinutes: 3,
+                expiresInMinutes: 5,
+                appName: "PH HealthCare",
+                supportEmail: "support@phhealthcare.com",
+                year: new Date().getFullYear(),
+              },
+            });
+          }
+        }
+        else if (type === "forget-password") {
+          const user = await prisma.user.findUnique({
+            where: { email },
+          });
+
+          if (user) {
+            sendEmail({
+              to: email,
+              subject: "Password Reset OTP",
+              templateName: "passwordReset",
+              templateData: {
+                name: user.name,
+                email: user.email,
+                otp,
+                expiresInMinutes: 5,
                 appName: "PH HealthCare",
                 supportEmail: "support@phhealthcare.com",
                 year: new Date().getFullYear(),
@@ -41,7 +63,7 @@ export const auth = betterAuth({
           }
         }
       },
-      expiresIn: 3 * 60, // 3 minutes in seconds
+      expiresIn: 5 * 60, // 5 minutes in seconds
       otpLength: 6,
     })
   ],
