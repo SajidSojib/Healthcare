@@ -9,7 +9,7 @@ export const validateRequest = (zodObject: z.ZodObject) => {
     const parseRequest = zodObject.safeParse(req.body);
 
     if( !parseRequest.success ){
-        next(parseRequest.error);
+      return next(parseRequest.error);
     }
 
     req.body = parseRequest.data;

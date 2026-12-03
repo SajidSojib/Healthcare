@@ -37,7 +37,7 @@ app.use("/api", indexRoutes);
 app.use("/api/auth", toNodeHandler(auth));
 
 
-app.use(globalErrorHandler);
 app.use(notFound);
+app.use(globalErrorHandler);
 
 export default app;
