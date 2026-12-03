@@ -6,7 +6,7 @@ import { sendResponse } from "../../utils/sendResponse";
 
 const createspeciality = catchAsync(
   async (req: Request, res: Response) => {
-    const payload = req.body;
+    const payload = {...req.body, icon: req.file?.path};
     const result = await specialityService.createspeciality(payload);
 
     sendResponse(res, {

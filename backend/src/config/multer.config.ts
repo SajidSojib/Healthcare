@@ -20,7 +20,7 @@ const storage = new CloudinaryStorage({
     const folder = extension === "pdf" ? "pdfs" : "images";
     
     return {
-      folder: `uploads/${folder}`,
+      folder: `healthcare/${folder}`,
       public_id: uniqueName,
       resource_type: "auto",
     };
