@@ -23,9 +23,10 @@ app.use(cors({
 
 app.use(express.urlencoded({ extended: true }));
 
-// Middleware to parse JSON bodies and cookies
+// Middlewares
 app.use(express.json());
 app.use(cookieParser());
+app.use(express.urlencoded({ extended: true }));
 
 // Basic route
 app.get("/", (req: Request, res: Response) => {
