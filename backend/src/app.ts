@@ -8,9 +8,11 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth";
 import path from "path";
 import { envConfig } from "./config";
+import QueryString from "qs";
 
 const app: Application = express();
 
+app.set("query parser", (str: string) => QueryString.parse(str));
 app.set("view engine", "ejs");
 app.set("views", path.join(process.cwd(), "src/templates"));
 

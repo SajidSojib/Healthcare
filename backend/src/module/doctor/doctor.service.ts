@@ -1,29 +1,63 @@
+import { Doctor, Prisma } from "../../generated/prisma/client";
+import { IQueryParams } from "../../interface/query.interface";
 import { prisma } from "../../lib/prisma";
+import { QueryBuilder } from "../../utils/QueryBuilder";
+import { doctorFilterableFields, doctorIncludeConfig, doctorSearchableFields } from "./doctor.constant";
 // import { IUpdateDoctor } from "./doctor.interface";
 
-const getAllDoctors = async () => {
-  const doctors = await prisma.doctor.findMany({
-    where: {
-      isDeleted: false,
-    },
-    include: {
-      user: true,
-      specialities: {
-        select: {
-          speciality: {
-            select: {
-              id: true,
-              title: true,
-              description: true,
-              icon: true,
-            },
-          },
-        },
-      },
-    },
-  });
+const getAllDoctors = async (query: IQueryParams) => {
+  // const doctors = await prisma.doctor.findMany({
+  //   where: {
+  //     isDeleted: false,
+  //   },
+  //   include: {
+  //     user: true,
+  //     specialities: {
+  //       select: {
+  //         speciality: {
+  //           select: {
+  //             id: true,
+  //             title: true,
+  //             description: true,
+  //             icon: true,
+  //           },
+  //         },
+  //       },
+  //     },
+  //   },
+  // });
 
-  return doctors;
+  // return doctors;
+
+  const doctors = await new QueryBuilder<
+    Doctor,
+    Prisma.DoctorWhereInput,
+    Prisma.DoctorInclude
+  >(prisma.doctor, query, {
+    searchableFields: doctorSearchableFields,
+    filterableFields: doctorFilterableFields,
+  })
+    .search()
+    .filter()
+    .where({
+      isDeleted: false,
+    })
+    .include({
+      // user: true,
+      // specialities: true,
+      // specialities: {
+      //   include: {
+      //     speciality: true,
+      //   },
+      // },
+    })
+    .dynamicInclude(doctorIncludeConfig)
+    .paginate()
+    .sort()
+    .fields()
+    .execute();
+
+    return doctors;
 };
 
 // const updateDoctor = async (doctorId: string, payload: IUpdateDoctor) => {
